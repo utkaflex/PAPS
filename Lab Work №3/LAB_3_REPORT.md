@@ -281,7 +281,7 @@ repository = SqlSlotRepository(db)
 сохраняются идентификаторы материала, склада и транспортного
 средства.
 
-![Успешное назначение рейса](./docs/successful_assignment.png)
+![Успешное назначение рейса](./docs/successful_assignment.jpg)
 
 ### 6.2 Назначение рейса в недоступный слот
 
@@ -289,7 +289,7 @@ repository = SqlSlotRepository(db)
 возвращает HTTP 409 Conflict с кодом ошибки
 `INVALID_SLOT_STATE`.
 
-![Недоступный слот](./docs/invalid_slot.png)
+![Недоступный слот](./docs/invalid_slot.jpg)
 
 ### 6.3 Конфликт занятости транспортного средства
 
@@ -297,4 +297,4 @@ repository = SqlSlotRepository(db)
 средства сервер возвращает HTTP 409 Conflict с кодом ошибки
 `VEHICLE_BUSY` и указанием конфликтующих интервалов рейсов.
 
-![Конфликт занятости транспорта](./docs/vehicle_busy.png)
+![Конфликт занятости транспорта](./docs/vehicle_busy.jpg)
