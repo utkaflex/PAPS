@@ -67,7 +67,7 @@ sequenceDiagram
         participant PS as PlanningSettings
     end
 
-    participant DB as База данных
+    participant DB@{ "type": "database" } as База данных
 
     D->>UI: Выбирает слот, материал, склад и машину
     UI->>API: POST /slots/{slot_id}/assign
