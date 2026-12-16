@@ -46,72 +46,76 @@
 ---
 ## 3. Диаграмма последовательности
 На диаграмме представлена последовательность взаимодействия компонентов системы при назначении рейса диспетчером (FR-21).
-```mermaid
+
+``` mermaid
 sequenceDiagram
     actor D as Диспетчер
     participant UI as Клиент (Swagger UI)
-    participant API as Scheduling Router
-    participant S as AssignmentService
-    participant R as SqlSlotRepository
-    participant RR as ResourceRepository
-    participant PS as PlanningSettings
-    participant V as Rules
+
+    box Планирование рейсов
+        participant API as Scheduling Router
+        participant S as AssignmentService
+        participant V as Rules
+        participant R as SqlSlotRepository
+    end
+
+    box Управление ресурсами
+        participant RR as ResourceRepository
+    end
+
+    box Настройки планирования
+        participant PS as PlanningSettings
+    end
+
     participant DB as База данных
 
     D->>UI: Выбирает слот, материал, склад и машину
     UI->>API: POST /slots/{slot_id}/assign
 
     API->>R: lock_assignments()
-    R->>DB: Блокировка транзакций назначения
-    DB-->>R: Блокировка установлена
+    R->>DB: Блокировка назначений
+    DB-->>R: OK
     R-->>API: OK
 
     API->>PS: get_settings()
-    PS-->>API: PlanningSettings
+    PS-->>API: Параметры планирования
 
     API->>S: assign(slot_id, payload)
+
     S->>R: get_slot(slot_id)
     R->>DB: SELECT Slot
     DB-->>R: Данные слота
-    R-->>S: Slot или None
-
-    S->>V: object_working_hours_availability(slot, object)
-    V-->>S: Availability
-    S->>V: is_slot_blocked_by_object_break(slot, object)
-    V-->>S: bool
+    R-->>S: Slot
 
     S->>RR: get_resources(material_id, warehouse_id, vehicle_id)
-    RR->>DB: SELECT Material, Warehouse, Vehicle
+    RR->>DB: SELECT ресурсов
     DB-->>RR: Данные ресурсов
-    RR-->>S: material, warehouse, vehicle
+    RR-->>S: Материал, склад, машина
 
     S->>R: planned_slots()
-    R->>DB: SELECT slots WHERE status = planned
-    DB-->>R: Назначенные рейсы
-    R-->>S: list[Slot]
+    R->>DB: SELECT назначенных рейсов
+    DB-->>R: Данные рейсов
+    R-->>S: Список рейсов
 
-    loop Для каждого правила проверки
-        S->>V: check(slot, material, warehouse, vehicle, existing, settings)
-        V-->>S: Availability
-    end
+    S->>V: Проверка слота и доступности ресурсов
+    V-->>S: Результаты проверок
 
     alt Все проверки пройдены
-        S->>S: Заполнение данных слота, status = planned
         S->>R: save(slot)
-        R->>DB: UPDATE slots (flush)
+        R->>DB: UPDATE slots
         DB-->>R: OK
         R-->>S: OK
         S-->>API: Slot
         API->>DB: commit()
         DB-->>API: OK
         API-->>UI: HTTP 200, SlotRead
-        UI-->>D: Рейс успешно назначен
-    else Слот или ресурс недоступен
+        UI-->>D: Рейс назначен
+    else Проверка не пройдена
         S-->>API: AssignmentError
         API->>DB: rollback()
         DB-->>API: OK
-        API-->>UI: HTTP 404 или 409, причина отказа
-        UI-->>D: Сообщение об ошибке
+        API-->>UI: HTTP 404 или 409
+        UI-->>D: Причина отказа
     end
 ```
 **Пояснения к сценарию:**
